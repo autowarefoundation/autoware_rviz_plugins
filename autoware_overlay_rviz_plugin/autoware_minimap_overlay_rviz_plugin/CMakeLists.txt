@@ -4,7 +4,13 @@ project(autoware_minimap_overlay_rviz_plugin)
 find_package(autoware_cmake REQUIRED)
 autoware_package()
 
-find_package(Qt5 REQUIRED COMPONENTS Gui Network Svg)
+# Use the Qt version of rviz_common. RViz cannot load a plugin built with another Qt version.
+if(Qt6_FOUND)
+  set(QT_VERSION_MAJOR 6)
+else()
+  set(QT_VERSION_MAJOR 5)
+endif()
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Gui Network Svg)
 set(CMAKE_AUTOMOC ON)
 
 ament_auto_add_library(${PROJECT_NAME} SHARED
@@ -16,9 +22,9 @@ ament_auto_add_library(${PROJECT_NAME} SHARED
   src/tile_loader.cpp
 )
 target_link_libraries(${PROJECT_NAME}
-  Qt5::Gui
-  Qt5::Network
-  Qt5::Svg
+  Qt${QT_VERSION_MAJOR}::Gui
+  Qt${QT_VERSION_MAJOR}::Network
+  Qt${QT_VERSION_MAJOR}::Svg
 )
 
 # autoware_package() turns on -Werror, and the OGRE headers have warnings

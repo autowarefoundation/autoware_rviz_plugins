@@ -201,7 +201,7 @@ TopicTextOverlayPanel::TopicTextOverlayPanel(QWidget * parent) : rviz_common::Pa
   connect(
     namespace_list_, &QListWidget::itemChanged, this,
     &TopicTextOverlayPanel::handle_namespace_item_changed);
-  connect(enable_overlay_, &QCheckBox::stateChanged, this, &TopicTextOverlayPanel::render_overlay);
+  connect(enable_overlay_, &QCheckBox::toggled, this, &TopicTextOverlayPanel::render_overlay);
   connect(
     left_spin_, qOverload<int>(&QSpinBox::valueChanged), this,
     &TopicTextOverlayPanel::render_overlay);
@@ -215,7 +215,7 @@ TopicTextOverlayPanel::TopicTextOverlayPanel(QWidget * parent) : rviz_common::Pa
     max_letter_spin_, qOverload<int>(&QSpinBox::valueChanged), this,
     &TopicTextOverlayPanel::render_overlay);
 
-  connect(enable_overlay_, &QCheckBox::stateChanged, this, [this](int) { Q_EMIT configChanged(); });
+  connect(enable_overlay_, &QCheckBox::toggled, this, [this](bool) { Q_EMIT configChanged(); });
   connect(left_spin_, qOverload<int>(&QSpinBox::valueChanged), this, [this](int) {
     Q_EMIT configChanged();
   });

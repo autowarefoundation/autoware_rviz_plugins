@@ -25,12 +25,12 @@
   <depend>rviz_rendering</depend>
 
   <build_depend>libboost-dev</build_depend>
-  <build_depend>libqt5-svg-dev</build_depend>
-  <build_depend>qtbase5-dev</build_depend>
+  <build_depend>qt-base-dev</build_depend>
+  <build_depend>qt-svg-dev</build_depend>
   <buildtool_depend>ament_cmake_auto</buildtool_depend>
   <buildtool_depend>autoware_cmake</buildtool_depend>
 
-  <exec_depend>libqt5-svg</exec_depend>
+  <exec_depend>libqtsvg</exec_depend>
 
   <test_depend>ament_cmake_gtest</test_depend>
   <test_depend>ament_lint_auto</test_depend>

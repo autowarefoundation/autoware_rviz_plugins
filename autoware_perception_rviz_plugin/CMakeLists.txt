@@ -4,7 +4,13 @@ project(autoware_perception_rviz_plugin)
 find_package(autoware_cmake REQUIRED)
 autoware_package()
 
-find_package(Qt5 REQUIRED COMPONENTS Widgets)
+# Use the Qt version of rviz_common. RViz cannot load a plugin built with another Qt version.
+if(Qt6_FOUND)
+  set(QT_VERSION_MAJOR 6)
+else()
+  set(QT_VERSION_MAJOR 5)
+endif()
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
 
 set(OD_PLUGIN_LIB_SRC
   src/map/lanelet2_vector_map_display.cpp
@@ -35,7 +41,7 @@ set(COMMON_SRC
 )
 
 foreach(header "${OD_PLUGIN_LIB_HEADERS_TO_WRAP}")
-  qt5_wrap_cpp(OD_PLUGIN_LIB_HEADERS_MOC "${header}")
+  qt_wrap_cpp(OD_PLUGIN_LIB_HEADERS_MOC "${header}")
 endforeach()
 
 ament_auto_add_library(${PROJECT_NAME} SHARED
@@ -47,7 +53,7 @@ ament_auto_add_library(${PROJECT_NAME} SHARED
 )
 target_link_libraries(${PROJECT_NAME}
   rviz_common::rviz_common
-  Qt5::Widgets
+  Qt${QT_VERSION_MAJOR}::Widgets
 )
 target_include_directories(${PROJECT_NAME} PRIVATE include)
 

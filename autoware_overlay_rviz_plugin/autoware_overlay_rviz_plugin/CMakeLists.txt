@@ -5,6 +5,14 @@ project(autoware_overlay_rviz_plugin)
 find_package(ament_cmake_auto REQUIRED)
 ament_auto_find_build_dependencies()
 
+# Use the Qt version of rviz_common. RViz cannot load a plugin built with another Qt version.
+if(Qt6_FOUND)
+  set(QT_VERSION_MAJOR 6)
+else()
+  set(QT_VERSION_MAJOR 5)
+endif()
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
+
 set(headers_to_moc
   include/signal_display.hpp
 )
@@ -20,7 +28,7 @@ set(headers_to_not_moc
 
 
 foreach(header "${headers_to_moc}")
-  qt5_wrap_cpp(display_moc_files "${header}")
+  qt_wrap_cpp(display_moc_files "${header}")
 endforeach()
 
 set(display_source_files
@@ -46,7 +54,7 @@ target_include_directories(
   ${PROJECT_NAME} PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>
-  ${Qt5Widgets_INCLUDE_DIRS}
+  ${Qt${QT_VERSION_MAJOR}Widgets_INCLUDE_DIRS}
   ${OpenCV_INCLUDE_DIRS}
 )
 
