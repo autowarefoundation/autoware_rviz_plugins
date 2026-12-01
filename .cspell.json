@@ -2,6 +2,10 @@
   "ignorePaths": [],
   "ignoreRegExpList": [],
   "words": [
+    "libqtcore",
+    "libqtgui",
+    "libqtsvg",
+    "libqtwidgets",
     "squircle",
     "superellipse"
   ]
