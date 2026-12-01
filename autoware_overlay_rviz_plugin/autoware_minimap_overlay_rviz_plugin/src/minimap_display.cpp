@@ -308,7 +308,12 @@ void MinimapDisplay::onTileFailed(const QString & reason)
   setStatus(StatusProperty::Warn, tiles_status, reason);
 }
 
+#ifdef RVIZ_COMMON_CHRONO_UPDATE
+void MinimapDisplay::update(
+  std::chrono::nanoseconds /*wall_dt*/, std::chrono::nanoseconds /*ros_dt*/)
+#else
 void MinimapDisplay::update(float /*wall_dt*/, float /*ros_dt*/)
+#endif
 {
   if (!overlay_ || !needs_redraw_) {
     return;

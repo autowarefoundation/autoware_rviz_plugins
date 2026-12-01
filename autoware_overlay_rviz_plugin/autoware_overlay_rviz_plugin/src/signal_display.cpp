@@ -177,7 +177,12 @@ SignalDisplay::~SignalDisplay()
   traffic_topic_property_.reset();
 }
 
+#ifdef RVIZ_COMMON_CHRONO_UPDATE
+void SignalDisplay::update(
+  std::chrono::nanoseconds /* wall_dt */, std::chrono::nanoseconds /* ros_dt */)
+#else
 void SignalDisplay::update(float /* wall_dt */, float /* ros_dt */)
+#endif
 {
   if (!overlay_) {
     return;

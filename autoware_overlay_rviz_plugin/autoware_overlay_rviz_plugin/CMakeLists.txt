@@ -5,6 +5,11 @@ project(autoware_overlay_rviz_plugin)
 find_package(ament_cmake_auto REQUIRED)
 ament_auto_find_build_dependencies()
 
+# rviz_common 15.1.8 changed the time arguments of update() from float to std::chrono::nanoseconds.
+if(rviz_common_VERSION VERSION_GREATER_EQUAL 15.1.8)
+  add_compile_definitions(RVIZ_COMMON_CHRONO_UPDATE)
+endif()
+
 # Use the Qt version of rviz_common. RViz cannot load a plugin built with another Qt version.
 if(Qt6_FOUND)
   set(QT_VERSION_MAJOR 6)

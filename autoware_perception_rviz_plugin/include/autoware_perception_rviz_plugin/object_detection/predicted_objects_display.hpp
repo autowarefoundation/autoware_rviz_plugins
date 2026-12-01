@@ -115,7 +115,11 @@ private:
     PredictedObjects::ConstSharedPtr msg);
   void workerThread();
 
+#ifdef RVIZ_COMMON_CHRONO_UPDATE
+  void update(std::chrono::nanoseconds wall_dt, std::chrono::nanoseconds ros_dt) override;
+#else
   void update(float wall_dt, float ros_dt) override;
+#endif
 
   rviz_common::properties::IntProperty m_offset_property;
 
