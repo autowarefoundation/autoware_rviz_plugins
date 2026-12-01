@@ -26,6 +26,11 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
-# find package Qt5 because otherwise using the rviz_default_plugins::rviz_default_plugins
-# exported target will complain that the Qt5::Widgets target does not exist
-find_package(Qt5 REQUIRED QUIET COMPONENTS Widgets)
+# find the Qt Widgets package of rviz_common because otherwise using the exported target
+# will complain that the Qt Widgets target does not exist
+find_package(rviz_common REQUIRED QUIET)
+if(Qt6_FOUND)
+  find_package(Qt6 REQUIRED QUIET COMPONENTS Widgets)
+else()
+  find_package(Qt5 REQUIRED QUIET COMPONENTS Widgets)
+endif()

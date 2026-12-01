@@ -75,7 +75,11 @@ public:
 
   // Overrides from Display
   void onInitialize() override;
+#ifdef RVIZ_COMMON_CHRONO_UPDATE
+  void update(std::chrono::nanoseconds dt, std::chrono::nanoseconds ros_dt) override;
+#else
   void update(float dt, float ros_dt) override;
+#endif
   void reset() override;
 
 private Q_SLOTS:

@@ -4,6 +4,19 @@ project(autoware_mission_details_overlay_rviz_plugin)
 find_package(ament_cmake_auto REQUIRED)
 ament_auto_find_build_dependencies()
 
+# rviz_common 15.1.8 changed the time arguments of update() from float to std::chrono::nanoseconds.
+if(rviz_common_VERSION VERSION_GREATER_EQUAL 15.1.8)
+  add_compile_definitions(RVIZ_COMMON_CHRONO_UPDATE)
+endif()
+
+# Use the Qt version of rviz_common. RViz cannot load a plugin built with another Qt version.
+if(Qt6_FOUND)
+  set(QT_VERSION_MAJOR 6)
+else()
+  set(QT_VERSION_MAJOR 5)
+endif()
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
+
 set(
   headers_to_moc
   include/mission_details_display.hpp
@@ -15,7 +28,7 @@ set(
 )
 
 foreach(header "${headers_to_moc}")
-  qt5_wrap_cpp(display_moc_files "${header}")
+  qt_wrap_cpp(display_moc_files "${header}")
 endforeach()
 
 set(
@@ -38,7 +51,7 @@ target_include_directories(
   ${PROJECT_NAME} PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>
-  ${Qt5Widgets_INCLUDE_DIRS}
+  ${Qt${QT_VERSION_MAJOR}Widgets_INCLUDE_DIRS}
   ${OpenCV_INCLUDE_DIRS}
 )
 
