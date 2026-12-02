@@ -848,6 +848,31 @@ visualization_msgs::msg::Marker::SharedPtr get_2d_shape_marker_ptr(
   return marker_ptr;
 }
 
+// cppcheck-suppress unusedFunction
+visualization_msgs::msg::Marker::SharedPtr get_bbox_footprint_marker_ptr(
+  const autoware_perception_msgs::msg::Shape & shape_msg,
+  const geometry_msgs::msg::Point & centroid, const geometry_msgs::msg::Quaternion & orientation,
+  const std_msgs::msg::ColorRGBA & color_rgba, const double & line_width)
+{
+  using autoware_perception_msgs::msg::Shape;
+  if (shape_msg.type != Shape::BOUNDING_BOX || shape_msg.footprint.points.size() < 3) {
+    return nullptr;
+  }
+
+  auto marker_ptr = std::make_shared<Marker>();
+  marker_ptr->ns = std::string("shape");
+  marker_ptr->type = visualization_msgs::msg::Marker::LINE_LIST;
+  calc_polygon_line_list(shape_msg, marker_ptr->points);
+
+  marker_ptr->action = visualization_msgs::msg::Marker::MODIFY;
+  marker_ptr->pose = to_pose(centroid, orientation);
+  marker_ptr->lifetime = rclcpp::Duration::from_seconds(0.15);
+  marker_ptr->scale.x = line_width;
+  marker_ptr->color = color_rgba;
+
+  return marker_ptr;
+}
+
 void calc_line_list_from_points(
   const double point_list[][3], const int point_pairs[][2], const int & num_pairs,
   std::vector<geometry_msgs::msg::Point> & points)

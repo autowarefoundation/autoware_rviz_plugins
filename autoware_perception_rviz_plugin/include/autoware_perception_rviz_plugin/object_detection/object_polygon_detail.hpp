@@ -115,6 +115,22 @@ get_2d_shape_marker_ptr(
   const std_msgs::msg::ColorRGBA & color_rgba, const double & line_width,
   const bool & is_orientation_available = true, const bool & display_footprint = false);
 
+/// \brief Convert the footprint of a bounding-box shape into a 3d outline marker
+/// \details Used to overlay the footprint on filled bounding boxes, whose CUBE marker cannot
+///          carry extra lines
+/// \param shape_msg Shape msg to be converted. Footprint should be in object-local frame
+/// \param centroid Centroid position of the shape in Object.header.frame_id frame
+/// \param orientation Orientation of the shape in Object.header.frame_id frame
+/// \param color_rgba Color and alpha values to use for the marker
+/// \param line_width Line thickness of the footprint outline
+/// \return Marker ptr, or nullptr if the shape is not a bounding box or its footprint has fewer
+///         than 3 points. Id and header will have to be set by the caller
+AUTOWARE_PERCEPTION_RVIZ_PLUGIN_PUBLIC visualization_msgs::msg::Marker::SharedPtr
+get_bbox_footprint_marker_ptr(
+  const autoware_perception_msgs::msg::Shape & shape_msg,
+  const geometry_msgs::msg::Point & centroid, const geometry_msgs::msg::Quaternion & orientation,
+  const std_msgs::msg::ColorRGBA & color_rgba, const double & line_width);
+
 AUTOWARE_PERCEPTION_RVIZ_PLUGIN_PUBLIC visualization_msgs::msg::Marker::SharedPtr
 get_mesh_marker_ptr(
   const autoware_perception_msgs::msg::Shape & shape_msg,
