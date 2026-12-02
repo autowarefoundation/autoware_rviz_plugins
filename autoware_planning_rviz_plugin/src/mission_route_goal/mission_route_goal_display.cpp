@@ -21,6 +21,7 @@
 #include <rviz_common/ros_integration/ros_node_abstraction_iface.hpp>
 #include <rviz_common/view_controller.hpp>
 #include <rviz_common/view_manager.hpp>
+#include <tf2/utils.hpp>
 
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 
@@ -31,7 +32,6 @@
 #include <lanelet2_core/LaneletMap.h>
 #include <lanelet2_core/primitives/Lanelet.h>
 #include <lanelet2_io/io_handlers/Serialize.h>
-#include <tf2/utils.h>
 
 #include <algorithm>
 #include <cmath>
