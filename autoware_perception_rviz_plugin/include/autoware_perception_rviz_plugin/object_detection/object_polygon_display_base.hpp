@@ -347,6 +347,16 @@ protected:
     if (single) {
       result.push_back(single.value());
     }
+
+    // A filled bounding box is a CUBE marker, which cannot carry lines, so the footprint overlay
+    // is published as a separate line marker.
+    if (selected_type == ShapeType::Fill && m_display_bbox_footprint_property.getBool()) {
+      auto footprint_marker = detail::get_bbox_footprint_marker_ptr(
+        shape_msg, centroid, orientation, get_color_rgba(labels), line_width);
+      if (footprint_marker) {
+        result.push_back(footprint_marker);
+      }
+    }
     return result;
   }
 
