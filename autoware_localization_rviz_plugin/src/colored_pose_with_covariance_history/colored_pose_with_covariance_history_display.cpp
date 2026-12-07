@@ -113,7 +113,12 @@ void ColoredPoseWithCovarianceHistory::onDisable()
   unsubscribe();
 }
 
+#ifdef RVIZ_COMMON_CHRONO_UPDATE
+void ColoredPoseWithCovarianceHistory::update(
+  std::chrono::nanoseconds wall_dt, std::chrono::nanoseconds ros_dt)
+#else
 void ColoredPoseWithCovarianceHistory::update(float wall_dt, float ros_dt)
+#endif
 {
   (void)wall_dt;
   (void)ros_dt;

@@ -129,7 +129,11 @@ void PolarGridDisplay::reset()
   wave_manual_object_->clear();
 }
 
+#ifdef RVIZ_COMMON_CHRONO_UPDATE
+void PolarGridDisplay::update(std::chrono::nanoseconds /*dt*/, std::chrono::nanoseconds ros_dt)
+#else
 void PolarGridDisplay::update(float /*dt*/, float ros_dt)
+#endif
 {
   QString qframe = frame_property_->getFrame();
   std::string frame = qframe.toStdString();
@@ -155,7 +159,12 @@ void PolarGridDisplay::update(float /*dt*/, float ros_dt)
         "Could not transform from [" + qframe + "] to [" + fixed_frame_ + "]");
     }
   }
-  wave_range_ += ros_dt / 1e9 /* sec */ * wave_velocity_property_->getFloat();
+#ifdef RVIZ_COMMON_CHRONO_UPDATE
+  const double ros_dt_sec = std::chrono::duration<double>(ros_dt).count();
+#else
+  const double ros_dt_sec = ros_dt / 1e9;
+#endif
+  wave_range_ += ros_dt_sec * wave_velocity_property_->getFloat();
   wave_range_ = std::fmod(wave_range_, max_range_property_->getFloat());
   wave_manual_object_->clear();
   Ogre::MaterialPtr material = Ogre::MaterialManager::getSingleton().getByName(

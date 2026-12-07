@@ -508,7 +508,12 @@ void MissionRouteGoalDisplay::rebuildRouteCenterline()
   }
 }
 
+#ifdef RVIZ_COMMON_CHRONO_UPDATE
+void MissionRouteGoalDisplay::update(
+  std::chrono::nanoseconds wall_dt, std::chrono::nanoseconds ros_dt)
+#else
 void MissionRouteGoalDisplay::update(float wall_dt, float ros_dt)
+#endif
 {
   m_marker_common.update(wall_dt, ros_dt);
   if (!isEnabled()) {

@@ -98,7 +98,12 @@ MissionDetailsDisplay::~MissionDetailsDisplay()
 }
 
 // mark maybe unused
+#ifdef RVIZ_COMMON_CHRONO_UPDATE
+void MissionDetailsDisplay::update(
+  std::chrono::nanoseconds wall_dt, std::chrono::nanoseconds ros_dt)
+#else
 void MissionDetailsDisplay::update(float wall_dt, float ros_dt)
+#endif
 {
   (void)wall_dt;  // Mark as unused
   (void)ros_dt;   // Mark as unused

@@ -522,7 +522,12 @@ void Lanelet2VectorMapDisplay::load(const rviz_common::Config & config)
   m_marker_common.load(config);
 }
 
+#ifdef RVIZ_COMMON_CHRONO_UPDATE
+void Lanelet2VectorMapDisplay::update(
+  std::chrono::nanoseconds wall_dt, std::chrono::nanoseconds ros_dt)
+#else
 void Lanelet2VectorMapDisplay::update(float wall_dt, float ros_dt)
+#endif
 {
   m_marker_common.update(wall_dt, ros_dt);
 }

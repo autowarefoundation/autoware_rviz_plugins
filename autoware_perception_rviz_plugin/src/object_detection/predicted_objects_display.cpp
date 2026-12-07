@@ -325,7 +325,12 @@ void PredictedObjectsDisplay::processMessage(PredictedObjects::ConstSharedPtr ms
   condition.notify_one();
 }
 
+#ifdef RVIZ_COMMON_CHRONO_UPDATE
+void PredictedObjectsDisplay::update(
+  std::chrono::nanoseconds wall_dt, std::chrono::nanoseconds ros_dt)
+#else
 void PredictedObjectsDisplay::update(float wall_dt, float ros_dt)
+#endif
 {
   std::unique_lock<std::mutex> lock(mutex);
 

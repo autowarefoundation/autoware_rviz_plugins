@@ -53,7 +53,11 @@ protected:
   void onInitialize() override;
   void onEnable() override;
   void onDisable() override;
+#ifdef RVIZ_COMMON_CHRONO_UPDATE
+  void update(std::chrono::nanoseconds wall_dt, std::chrono::nanoseconds ros_dt) override;
+#else
   void update(float wall_dt, float ros_dt) override;
+#endif
 
 private:
   void subscribe() override;
