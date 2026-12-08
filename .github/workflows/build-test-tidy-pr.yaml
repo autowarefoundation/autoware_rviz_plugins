@@ -19,7 +19,7 @@ jobs:
       label: run:build-and-test-differential
 
   build-and-test-differential:
-    if: ${{ always() }}
+    if: ${{ !cancelled() }}
     needs:
       - require-label
     uses: ./.github/workflows/build-and-test-differential.yaml
@@ -30,7 +30,7 @@ jobs:
       codecov-token: ${{ secrets.CODECOV_TOKEN }}
 
   clang-tidy-differential:
-    if: ${{ always() }} # always run to provide report for status check
+    if: ${{ !cancelled() }} # run also after a skipped or failed build, to report the status check
     needs:
       - build-and-test-differential
     uses: ./.github/workflows/clang-tidy-differential.yaml
