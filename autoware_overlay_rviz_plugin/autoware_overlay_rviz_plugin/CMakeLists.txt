@@ -67,6 +67,13 @@ target_link_libraries(
   ${PROJECT_NAME} PUBLIC
   rviz_ogre_vendor::OgreMain
   rviz_ogre_vendor::OgreOverlay
+  ${rviz_2d_overlay_plugins_TARGETS}
+  ${rviz_2d_overlay_msgs_TARGETS}
+  ${rviz_common_TARGETS}
+  ${rviz_rendering_TARGETS}
+  ${autoware_vehicle_msgs_TARGETS}
+  ${autoware_internal_planning_msgs_TARGETS}
+  ${autoware_perception_msgs_TARGETS}
 )
 
 
@@ -76,16 +83,6 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE "${PROJECT_NAME}_BUILDING_LIB
 target_compile_definitions(${PROJECT_NAME} PUBLIC "PLUGINLIB__DISABLE_BOOST_FUNCTIONS")
 
 pluginlib_export_plugin_description_file(rviz_common plugins_description.xml)
-
-ament_target_dependencies(${PROJECT_NAME} PUBLIC
-  rviz_2d_overlay_plugins
-  rviz_2d_overlay_msgs
-  rviz_common
-  rviz_rendering
-  autoware_vehicle_msgs
-  autoware_internal_planning_msgs
-  autoware_perception_msgs
-)
 
 ament_export_include_directories(include)
 ament_export_targets(${PROJECT_NAME} HAS_LIBRARY_TARGET)
