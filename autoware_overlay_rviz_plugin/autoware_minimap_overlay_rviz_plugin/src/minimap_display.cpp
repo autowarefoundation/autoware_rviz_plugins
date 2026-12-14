@@ -22,8 +22,8 @@
 #include <QPainter>
 #include <QStandardPaths>
 #include <QWheelEvent>
-#include <ament_index_cpp/get_package_share_directory.hpp>
 #include <autoware/geography_utils/projection.hpp>
+#include <autoware_utils_system/get_package_share_path.hpp>
 #include <rviz_common/display_context.hpp>
 #include <rviz_common/properties/status_property.hpp>
 #include <rviz_common/render_panel.hpp>
@@ -60,6 +60,15 @@ constexpr char icons_status[] = "Icons";
 // A smaller movement of the vehicle does not change the image
 constexpr double redraw_distance_px = 0.25;
 constexpr double redraw_heading_deg = 0.5;
+
+QPointF mouse_position(const QMouseEvent & event)
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+  return event.position();
+#else
+  return event.localPos();
+#endif
+}
 
 QString format_position(const double latitude, const double longitude)
 {
@@ -155,7 +164,7 @@ void MinimapDisplay::onInitialize()
   updateOverlayGeometry();
 
   const std::string share_directory =
-    ament_index_cpp::get_package_share_directory("autoware_minimap_overlay_rviz_plugin");
+    autoware_utils_system::get_package_share_path("autoware_minimap_overlay_rviz_plugin").string();
   painter_ = std::make_unique<MinimapPainter>(QString::fromStdString(share_directory + "/icons"));
   if (!painter_->isValid()) {
     setStatus(StatusProperty::Error, icons_status, "The icon files did not load");
@@ -413,14 +422,14 @@ bool MinimapDisplay::eventFilter(QObject * object, QEvent * event)
     case QEvent::MouseButtonPress:
     case QEvent::MouseButtonDblClick: {
       const auto * mouse_event = static_cast<QMouseEvent *>(event);
-      const QPointF position = to_minimap(mouse_event->localPos());
+      const QPointF position = to_minimap(mouse_position(*mouse_event));
       // The tools of RViz must not get a click on the minimap
       return mouse_.press(mouse_event->button(), position, is_on_minimap(position));
     }
     case QEvent::MouseMove: {
       const auto * mouse_event = static_cast<QMouseEvent *>(event);
       const auto motion =
-        mouse_.motion(mouse_event->buttons(), to_minimap(mouse_event->localPos()));
+        mouse_.motion(mouse_event->buttons(), to_minimap(mouse_position(*mouse_event)));
       if (!motion.drag.isNull()) {
         panView(motion.drag);
       }
@@ -431,7 +440,7 @@ bool MinimapDisplay::eventFilter(QObject * object, QEvent * event)
       const auto release = mouse_.release(mouse_event->button());
       if (release.click) {
         const auto button = MinimapPainter::buttonAt(
-          to_minimap(mouse_event->localPos()), rect, style, scene_.view_center.has_value());
+          to_minimap(mouse_position(*mouse_event)), rect, style, scene_.view_center.has_value());
         if (button) {
           onButtonClicked(*button);
         }

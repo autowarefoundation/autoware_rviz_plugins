@@ -8,11 +8,11 @@
   <license>Apache License 2.0</license>
   <author email="khalil@leodrive.ai">Khalil Selyan</author>
 
-  <depend>ament_index_cpp</depend>
   <depend>autoware_adapi_v1_msgs</depend>
   <depend>autoware_geography_utils</depend>
   <depend>autoware_lanelet2_extension</depend>
   <depend>autoware_map_msgs</depend>
+  <depend>autoware_utils_system</depend>
   <depend>geometry_msgs</depend>
   <depend>lanelet2_core</depend>
   <depend>lanelet2_io</depend>
