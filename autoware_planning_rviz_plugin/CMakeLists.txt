@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.14)
 project(autoware_planning_rviz_plugin)
 
 find_package(autoware_cmake REQUIRED)
+find_package(Boost REQUIRED COMPONENTS date_time)
 autoware_package()
 
 # rviz_common 15.1.8 changed the time arguments of update() from float to std::chrono::nanoseconds.
