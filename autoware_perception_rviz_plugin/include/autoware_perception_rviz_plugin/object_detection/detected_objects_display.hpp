@@ -18,6 +18,8 @@
 
 #include <autoware_perception_msgs/msg/detected_objects.hpp>
 
+#include <vector>
+
 namespace autoware
 {
 namespace rviz_plugins
@@ -36,7 +38,8 @@ public:
   DetectedObjectsDisplay();
 
 private:
-  void processMessage(DetectedObjects::ConstSharedPtr msg) override;
+  std::vector<Marker::SharedPtr> create_markers(
+    const DetectedObjects::ConstSharedPtr & msg) override;
 };
 
 }  // namespace object_detection

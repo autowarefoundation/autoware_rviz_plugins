@@ -18,7 +18,8 @@
 #include <cmath>
 #include <memory>
 #include <numeric>
-#include <set>
+#include <optional>
+#include <utility>
 #include <vector>
 
 namespace autoware
@@ -54,7 +55,7 @@ void PredictedObjectsDisplay::workerThread()
     auto tmp_markers = createMarkers(current_msg);
 
     std::unique_lock<std::mutex> lock(mutex);
-    markers = tmp_markers;
+    markers = std::move(tmp_markers);
   }
 }
 
@@ -332,27 +333,14 @@ void PredictedObjectsDisplay::update(
 void PredictedObjectsDisplay::update(float wall_dt, float ros_dt)
 #endif
 {
-  std::unique_lock<std::mutex> lock(mutex);
-
-  if (markers) {
-    std::set new_marker_ids = std::set<rviz_default_plugins::displays::MarkerID>();
-    for (const auto & marker : *markers) {
-      rviz_default_plugins::displays::MarkerID marker_id =
-        rviz_default_plugins::displays::MarkerID(marker->ns, marker->id);
-      add_marker(marker);
-      new_marker_ids.insert(marker_id);
-    }
-    for (auto itr = existing_marker_ids.begin(); itr != existing_marker_ids.end(); itr++) {
-      if (new_marker_ids.find(*itr) == new_marker_ids.end()) {
-        deleteMarker(*itr);
-      }
-    }
-    existing_marker_ids = new_marker_ids;
-
-    markers.reset();
+  std::optional<std::vector<visualization_msgs::msg::Marker::SharedPtr>> new_markers;
+  {
+    std::unique_lock<std::mutex> lock(mutex);
+    new_markers.swap(markers);
   }
-
-  lock.unlock();
+  if (new_markers) {
+    replace_markers(*new_markers);
+  }
 
   ObjectPolygonDisplayBase<autoware_perception_msgs::msg::PredictedObjects>::update(
     wall_dt, ros_dt);
