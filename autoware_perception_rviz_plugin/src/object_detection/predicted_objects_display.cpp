@@ -334,9 +334,9 @@ void PredictedObjectsDisplay::update(float wall_dt, float ros_dt)
 {
   std::unique_lock<std::mutex> lock(mutex);
 
-  if (!markers.empty()) {
+  if (markers) {
     std::set new_marker_ids = std::set<rviz_default_plugins::displays::MarkerID>();
-    for (const auto & marker : markers) {
+    for (const auto & marker : *markers) {
       rviz_default_plugins::displays::MarkerID marker_id =
         rviz_default_plugins::displays::MarkerID(marker->ns, marker->id);
       add_marker(marker);
@@ -349,7 +349,7 @@ void PredictedObjectsDisplay::update(float wall_dt, float ros_dt)
     }
     existing_marker_ids = new_marker_ids;
 
-    markers.clear();
+    markers.reset();
   }
 
   lock.unlock();
