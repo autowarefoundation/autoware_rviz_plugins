@@ -23,6 +23,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -256,6 +257,31 @@ void stripOverlappingBorderSegments(
   if (has_colors) {
     marker.colors = std::move(filtered_cols);
   }
+}
+
+std_msgs::msg::ColorRGBA toUnlitBulbColor(
+  const std_msgs::msg::ColorRGBA & map_color, const float alpha)
+{
+  std_msgs::msg::ColorRGBA c;
+  c.a = alpha;
+  if (map_color.r > 0.15F && map_color.g < 0.15F) {
+    c.r = 0.80F;
+    c.g = 0.16F;
+    c.b = 0.22F;
+  } else if (map_color.r > 0.15F && map_color.g > 0.15F && map_color.b < 0.15F) {
+    c.r = 0.88F;
+    c.g = 0.64F;
+    c.b = 0.12F;
+  } else if (map_color.g > 0.15F && map_color.r < 0.15F) {
+    c.r = 0.08F;
+    c.g = 0.82F;
+    c.b = 0.56F;
+  } else {
+    c.r = 0.55F;
+    c.g = 0.68F;
+    c.b = 0.80F;
+  }
+  return c;
 }
 
 bool isClutterArrowOrIdNamespace(const std::string & ns)
@@ -718,7 +744,62 @@ void Lanelet2VectorMapDisplay::applyStylesAndPublish()
   lens_ring_marker.scale.x = std::max(0.010, tl_border_width * 0.50);
   lens_ring_marker.color = tl_border_color;
   lens_ring_marker.color.a = tl_border_color.a * 0.58F;
-  bool has_lens_header = false;
+
+  // All bulbs are drawn by one marker, since every SPHERE marker costs its own draw call
+  Marker bulb_marker;
+  bulb_marker.ns = "traffic_light";
+  bulb_marker.id = 0;
+  bulb_marker.type = Marker::SPHERE_LIST;
+  bulb_marker.action = Marker::ADD;
+  bulb_marker.pose.orientation.w = 1.0;
+  std::unordered_set<int32_t> sphere_ids;
+
+  const auto add_bulb = [&](
+                          const Marker & source, const geometry_msgs::msg::Point & position,
+                          const std_msgs::msg::ColorRGBA & color) {
+    if (bulb_marker.points.empty()) {
+      bulb_marker.header = source.header;
+      bulb_marker.scale.x = source.scale.x * 0.76;
+      bulb_marker.scale.y = source.scale.y * 0.76;
+      bulb_marker.scale.z = source.scale.z * 0.76;
+      lens_ring_marker.header = source.header;
+    }
+    bulb_marker.points.push_back(position);
+    bulb_marker.colors.push_back(toUnlitBulbColor(color, tl_bulb_alpha));
+
+    // Add a crisp circular lens bezel ring on the nearest traffic light housing plane
+    const TrafficLightQuad * best_q = nullptr;
+    double best_d2 = 6.25;  // max 2.5m search radius
+    for (const auto & q : tl_quads) {
+      const double dx = q.cx - position.x;
+      const double dy = q.cy - position.y;
+      const double dz = q.cz - position.z;
+      const double d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 < best_d2) {
+        best_d2 = d2;
+        best_q = &q;
+      }
+    }
+    if (!best_q) {
+      return;
+    }
+    constexpr int kSegments = 16;
+    constexpr double kRingRadius = 0.138;
+    const auto ring_point = [&](const int seg) {
+      const double angle = (2.0 * M_PI * static_cast<double>(seg)) / kSegments;
+      const double c = std::cos(angle) * kRingRadius;
+      const double s = std::sin(angle) * kRingRadius;
+      geometry_msgs::msg::Point p;
+      p.x = position.x + c * best_q->ux + s * best_q->wx;
+      p.y = position.y + c * best_q->uy + s * best_q->wy;
+      p.z = position.z + c * best_q->uz + s * best_q->wz;
+      return p;
+    };
+    for (int seg = 0; seg < kSegments; ++seg) {
+      lens_ring_marker.points.push_back(ring_point(seg));
+      lens_ring_marker.points.push_back(ring_point(seg + 1));
+    }
+  };
 
   BorderSpatialGrid border_grid;
   for (const auto & orig : m_last_msg->markers) {
@@ -744,6 +825,22 @@ void Lanelet2VectorMapDisplay::applyStylesAndPublish()
       continue;
     }
 
+    if (override_tl && ns == "traffic_light") {
+      if (orig.type == Marker::SPHERE_LIST && orig.colors.size() == orig.points.size()) {
+        for (size_t i = 0; i < orig.points.size(); ++i) {
+          add_bulb(orig, orig.points[i], orig.colors[i]);
+        }
+        continue;
+      }
+      if (orig.type == Marker::SPHERE) {
+        // Older map visualizers publish one marker per bulb, and repeat the ID of a shared bulb
+        if (sphere_ids.insert(orig.id).second) {
+          add_bulb(orig, orig.pose.position, orig.color);
+        }
+        continue;
+      }
+    }
+
     Marker m = orig;
 
     if (isSurfaceFillNamespace(ns)) {
@@ -767,80 +864,6 @@ void Lanelet2VectorMapDisplay::applyStylesAndPublish()
 
     if (override_tl && ns == "traffic_light_triangle") {
       // Replaced below by deduplicated hologram plate + neon bezel outline
-      continue;
-    }
-
-    if (override_tl && ns == "traffic_light" && m.type == Marker::SPHERE) {
-      if (!has_lens_header) {
-        lens_ring_marker.header = m.header;
-        has_lens_header = true;
-      }
-
-      const float r = orig.color.r;
-      const float g = orig.color.g;
-      const float b = orig.color.b;
-      if (r > 0.15F && g < 0.15F) {
-        m.color.r = 0.80F;
-        m.color.g = 0.16F;
-        m.color.b = 0.22F;
-      } else if (r > 0.15F && g > 0.15F && b < 0.15F) {
-        m.color.r = 0.88F;
-        m.color.g = 0.64F;
-        m.color.b = 0.12F;
-      } else if (g > 0.15F && r < 0.15F) {
-        m.color.r = 0.08F;
-        m.color.g = 0.82F;
-        m.color.b = 0.56F;
-      } else {
-        m.color.r = 0.55F;
-        m.color.g = 0.68F;
-        m.color.b = 0.80F;
-      }
-      m.color.a = tl_bulb_alpha;
-      m.scale.x *= 0.76;
-      m.scale.y *= 0.76;
-      m.scale.z *= 0.76;
-
-      // Add a crisp circular lens bezel ring on the nearest traffic light housing plane
-      const TrafficLightQuad * best_q = nullptr;
-      double best_d2 = 6.25;  // max 2.5m search radius
-      for (const auto & q : tl_quads) {
-        const double dx = q.cx - m.pose.position.x;
-        const double dy = q.cy - m.pose.position.y;
-        const double dz = q.cz - m.pose.position.z;
-        const double d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 < best_d2) {
-          best_d2 = d2;
-          best_q = &q;
-        }
-      }
-      if (best_q) {
-        constexpr int kSegments = 16;
-        constexpr double kRingRadius = 0.138;
-        for (int seg = 0; seg < kSegments; ++seg) {
-          const double a0 = (2.0 * M_PI * static_cast<double>(seg)) / kSegments;
-          const double a1 = (2.0 * M_PI * static_cast<double>(seg + 1)) / kSegments;
-          const double c0 = std::cos(a0) * kRingRadius;
-          const double s0 = std::sin(a0) * kRingRadius;
-          const double c1 = std::cos(a1) * kRingRadius;
-          const double s1 = std::sin(a1) * kRingRadius;
-
-          geometry_msgs::msg::Point p0;
-          p0.x = m.pose.position.x + c0 * best_q->ux + s0 * best_q->wx;
-          p0.y = m.pose.position.y + c0 * best_q->uy + s0 * best_q->wy;
-          p0.z = m.pose.position.z + c0 * best_q->uz + s0 * best_q->wz;
-
-          geometry_msgs::msg::Point p1;
-          p1.x = m.pose.position.x + c1 * best_q->ux + s1 * best_q->wx;
-          p1.y = m.pose.position.y + c1 * best_q->uy + s1 * best_q->wy;
-          p1.z = m.pose.position.z + c1 * best_q->uz + s1 * best_q->wz;
-
-          lens_ring_marker.points.push_back(p0);
-          lens_ring_marker.points.push_back(p1);
-        }
-      }
-
-      foreground_markers.push_back(std::move(m));
       continue;
     }
 
@@ -958,7 +981,10 @@ void Lanelet2VectorMapDisplay::applyStylesAndPublish()
     foreground_markers.push_back(std::move(bezel_marker));
   }
 
-  if (override_tl && !lens_ring_marker.points.empty() && has_lens_header) {
+  if (!bulb_marker.points.empty()) {
+    foreground_markers.push_back(std::move(bulb_marker));
+  }
+  if (!lens_ring_marker.points.empty()) {
     foreground_markers.push_back(std::move(lens_ring_marker));
   }
 
