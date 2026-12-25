@@ -27,6 +27,7 @@
 #include <condition_variable>
 #include <list>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <string>
 #include <thread>
@@ -136,7 +137,7 @@ private:
   PredictedObjects::ConstSharedPtr msg;
   std::mutex mutex;
   std::condition_variable condition;
-  std::vector<visualization_msgs::msg::Marker::SharedPtr> markers;
+  std::optional<std::vector<visualization_msgs::msg::Marker::SharedPtr>> markers;
   std::set<rviz_default_plugins::displays::MarkerID> existing_marker_ids;
 };
 
