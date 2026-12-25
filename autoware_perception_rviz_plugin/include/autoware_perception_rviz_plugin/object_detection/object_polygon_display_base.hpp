@@ -29,8 +29,10 @@
 
 #include <algorithm>
 #include <memory>
+#include <set>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace autoware
@@ -235,19 +237,29 @@ public:
 #ifdef RVIZ_COMMON_CHRONO_UPDATE
   void update(std::chrono::nanoseconds wall_dt, std::chrono::nanoseconds ros_dt) override
   {
+    process_latest_message();
     m_marker_common.update(wall_dt, ros_dt);
   }
 #else
-  void update(float wall_dt, float ros_dt) override { m_marker_common.update(wall_dt, ros_dt); }
+  void update(float wall_dt, float ros_dt) override
+  {
+    process_latest_message();
+    m_marker_common.update(wall_dt, ros_dt);
+  }
 #endif
 
   void reset() override
   {
     RosTopicDisplay::reset();
-    m_marker_common.clearMarkers();
+    m_latest_msg.reset();
+    clear_markers();
   }
 
-  void clear_markers() { m_marker_common.clearMarkers(); }
+  void clear_markers()
+  {
+    m_marker_common.clearMarkers();
+    m_displayed_marker_ids.clear();
+  }
 
   void add_marker(visualization_msgs::msg::Marker::ConstSharedPtr marker_ptr)
   {
@@ -265,6 +277,30 @@ public:
   }
 
 protected:
+  void processMessage(typename MsgT::ConstSharedPtr msg) override { m_latest_msg = msg; }
+
+  // Marker (ns, id) pairs should be stable between messages so that the Ogre objects are reused.
+  virtual std::vector<Marker::SharedPtr> create_markers(const typename MsgT::ConstSharedPtr & msg)
+  {
+    (void)msg;
+    return {};
+  }
+
+  void replace_markers(const std::vector<Marker::SharedPtr> & markers)
+  {
+    std::set<rviz_default_plugins::displays::MarkerID> new_marker_ids;
+    for (const auto & marker : markers) {
+      add_marker(marker);
+      new_marker_ids.emplace(marker->ns, marker->id);
+    }
+    for (const auto & id : m_displayed_marker_ids) {
+      if (new_marker_ids.count(id) == 0) {
+        deleteMarker(id);
+      }
+    }
+    m_displayed_marker_ids = std::move(new_marker_ids);
+  }
+
   /// \brief Convert given shape msg into a Marker
   /// \tparam ClassificationContainerT List type with ObjectClassificationMsg
   /// \param shape_msg Shape msg to be converted
@@ -762,6 +798,17 @@ protected:
   }
 
 private:
+  void process_latest_message()
+  {
+    if (m_latest_msg) {
+      const auto msg = std::exchange(m_latest_msg, nullptr);
+      replace_markers(create_markers(msg));
+    }
+  }
+
+  typename MsgT::ConstSharedPtr m_latest_msg;
+  std::set<rviz_default_plugins::displays::MarkerID> m_displayed_marker_ids;
+
   // All rviz plugins should have this. Should be initialized with pointer to this class
   MarkerCommon m_marker_common;
 

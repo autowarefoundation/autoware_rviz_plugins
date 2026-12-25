@@ -56,7 +56,8 @@ private:
   // Property to choose object dynamics to visualize
   rviz_common::properties::EnumProperty * m_select_object_dynamics_property;
 
-  void processMessage(TrackedObjects::ConstSharedPtr msg) override;
+  std::vector<Marker::SharedPtr> create_markers(
+    const TrackedObjects::ConstSharedPtr & msg) override;
 
   boost::uuids::uuid to_boost_uuid(const unique_identifier_msgs::msg::UUID & uuid_msg)
   {

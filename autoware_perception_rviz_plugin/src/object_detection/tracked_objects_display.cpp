@@ -17,6 +17,7 @@
 #include "autoware_perception_rviz_plugin/object_detection/tracked_objects_display.hpp"
 
 #include <memory>
+#include <vector>
 
 namespace autoware
 {
@@ -46,9 +47,10 @@ bool TrackedObjectsDisplay::is_object_to_show(
   return true;
 }
 
-void TrackedObjectsDisplay::processMessage(TrackedObjects::ConstSharedPtr msg)
+std::vector<visualization_msgs::msg::Marker::SharedPtr> TrackedObjectsDisplay::create_markers(
+  const TrackedObjects::ConstSharedPtr & msg)
 {
-  clear_markers();
+  std::vector<Marker::SharedPtr> markers;
   update_id_map(msg);
 
   const auto showing_dynamic_status = get_object_dynamics_to_visualize();
@@ -67,7 +69,7 @@ void TrackedObjectsDisplay::processMessage(TrackedObjects::ConstSharedPtr msg)
       shape_marker_ptr->header = msg->header;
       shape_marker_ptr->id = uuid_to_marker_id(object.object_id) + shape_sub_idx * 1000000;
       ++shape_sub_idx;
-      add_marker(shape_marker_ptr);
+      markers.push_back(shape_marker_ptr);
     }
 
     auto mesh_marker = get_mesh_marker_ptr(
@@ -77,7 +79,7 @@ void TrackedObjectsDisplay::processMessage(TrackedObjects::ConstSharedPtr msg)
       auto mesh_marker_ptr = mesh_marker.value();
       mesh_marker_ptr->header = msg->header;
       mesh_marker_ptr->id = uuid_to_marker_id(object.object_id);
-      add_marker(mesh_marker_ptr);
+      markers.push_back(mesh_marker_ptr);
     }
 
     // Get marker for label
@@ -88,7 +90,7 @@ void TrackedObjectsDisplay::processMessage(TrackedObjects::ConstSharedPtr msg)
       auto label_marker_ptr = label_marker.value();
       label_marker_ptr->header = msg->header;
       label_marker_ptr->id = uuid_to_marker_id(object.object_id);
-      add_marker(label_marker_ptr);
+      markers.push_back(label_marker_ptr);
     }
 
     // Get marker for id
@@ -103,7 +105,7 @@ void TrackedObjectsDisplay::processMessage(TrackedObjects::ConstSharedPtr msg)
       auto id_marker_ptr = id_marker.value();
       id_marker_ptr->header = msg->header;
       id_marker_ptr->id = uuid_to_marker_id(object.object_id);
-      add_marker(id_marker_ptr);
+      markers.push_back(id_marker_ptr);
     }
 
     // Get marker for pose covariance
@@ -113,7 +115,7 @@ void TrackedObjectsDisplay::processMessage(TrackedObjects::ConstSharedPtr msg)
       auto marker_ptr = pose_with_covariance_marker.value();
       marker_ptr->header = msg->header;
       marker_ptr->id = uuid_to_marker_id(object.object_id);
-      add_marker(marker_ptr);
+      markers.push_back(marker_ptr);
     }
 
     // Get marker for yaw covariance
@@ -124,7 +126,7 @@ void TrackedObjectsDisplay::processMessage(TrackedObjects::ConstSharedPtr msg)
       auto marker_ptr = yaw_covariance_marker.value();
       marker_ptr->header = msg->header;
       marker_ptr->id = uuid_to_marker_id(object.object_id);
-      add_marker(marker_ptr);
+      markers.push_back(marker_ptr);
     }
 
     // Get marker for existence probability
@@ -140,7 +142,7 @@ void TrackedObjectsDisplay::processMessage(TrackedObjects::ConstSharedPtr msg)
       auto existence_prob_marker_ptr = existence_prob_marker.value();
       existence_prob_marker_ptr->header = msg->header;
       existence_prob_marker_ptr->id = uuid_to_marker_id(object.object_id);
-      add_marker(existence_prob_marker_ptr);
+      markers.push_back(existence_prob_marker_ptr);
     }
     // Get marker for velocity text
     geometry_msgs::msg::Point vel_vis_position;
@@ -153,7 +155,7 @@ void TrackedObjectsDisplay::processMessage(TrackedObjects::ConstSharedPtr msg)
       auto velocity_text_marker_ptr = velocity_text_marker.value();
       velocity_text_marker_ptr->header = msg->header;
       velocity_text_marker_ptr->id = uuid_to_marker_id(object.object_id);
-      add_marker(velocity_text_marker_ptr);
+      markers.push_back(velocity_text_marker_ptr);
     }
 
     // Get marker for acceleration text
@@ -168,7 +170,7 @@ void TrackedObjectsDisplay::processMessage(TrackedObjects::ConstSharedPtr msg)
       auto acceleration_text_marker_ptr = acceleration_text_marker.value();
       acceleration_text_marker_ptr->header = msg->header;
       acceleration_text_marker_ptr->id = uuid_to_marker_id(object.object_id);
-      add_marker(acceleration_text_marker_ptr);
+      markers.push_back(acceleration_text_marker_ptr);
     }
 
     // Get marker for twist
@@ -179,7 +181,7 @@ void TrackedObjectsDisplay::processMessage(TrackedObjects::ConstSharedPtr msg)
       auto twist_marker_ptr = twist_marker.value();
       twist_marker_ptr->header = msg->header;
       twist_marker_ptr->id = uuid_to_marker_id(object.object_id);
-      add_marker(twist_marker_ptr);
+      markers.push_back(twist_marker_ptr);
     }
 
     // Get marker for twist covariance
@@ -189,7 +191,7 @@ void TrackedObjectsDisplay::processMessage(TrackedObjects::ConstSharedPtr msg)
       auto marker_ptr = twist_covariance_marker.value();
       marker_ptr->header = msg->header;
       marker_ptr->id = uuid_to_marker_id(object.object_id);
-      add_marker(marker_ptr);
+      markers.push_back(marker_ptr);
     }
 
     // Get marker for yaw rate
@@ -200,7 +202,7 @@ void TrackedObjectsDisplay::processMessage(TrackedObjects::ConstSharedPtr msg)
       auto marker_ptr = yaw_rate_marker.value();
       marker_ptr->header = msg->header;
       marker_ptr->id = uuid_to_marker_id(object.object_id);
-      add_marker(marker_ptr);
+      markers.push_back(marker_ptr);
     }
 
     // Get marker for yaw rate covariance
@@ -211,9 +213,11 @@ void TrackedObjectsDisplay::processMessage(TrackedObjects::ConstSharedPtr msg)
       auto marker_ptr = yaw_rate_covariance_marker.value();
       marker_ptr->header = msg->header;
       marker_ptr->id = uuid_to_marker_id(object.object_id);
-      add_marker(marker_ptr);
+      markers.push_back(marker_ptr);
     }
   }
+
+  return markers;
 }
 
 }  // namespace object_detection

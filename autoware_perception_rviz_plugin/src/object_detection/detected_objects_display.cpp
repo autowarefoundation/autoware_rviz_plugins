@@ -16,7 +16,12 @@
 
 #include "autoware_perception_rviz_plugin/object_detection/detected_objects_display.hpp"
 
+#include <cstdint>
 #include <memory>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace autoware
 {
@@ -28,10 +33,10 @@ DetectedObjectsDisplay::DetectedObjectsDisplay() : ObjectPolygonDisplayBase("det
 {
 }
 
-void DetectedObjectsDisplay::processMessage(DetectedObjects::ConstSharedPtr msg)
+std::vector<visualization_msgs::msg::Marker::SharedPtr> DetectedObjectsDisplay::create_markers(
+  const DetectedObjects::ConstSharedPtr & msg)
 {
-  clear_markers();
-  int id = 0;
+  std::vector<Marker::SharedPtr> markers;
   for (const auto & object : msg->objects) {
     // Get markers for shape (supports single marker or wireframe+fill in Hologram 3D mode)
     const auto shape_markers = get_shape_marker_ptrs(
@@ -42,8 +47,7 @@ void DetectedObjectsDisplay::processMessage(DetectedObjects::ConstSharedPtr msg)
         autoware_perception_msgs::msg::DetectedObjectKinematics::AVAILABLE);
     for (const auto & shape_marker_ptr : shape_markers) {
       shape_marker_ptr->header = msg->header;
-      shape_marker_ptr->id = id++;
-      add_marker(shape_marker_ptr);
+      markers.push_back(shape_marker_ptr);
     }
 
     auto mesh_marker = get_mesh_marker_ptr(
@@ -52,8 +56,7 @@ void DetectedObjectsDisplay::processMessage(DetectedObjects::ConstSharedPtr msg)
     if (mesh_marker) {
       auto mesh_marker_ptr = mesh_marker.value();
       mesh_marker_ptr->header = msg->header;
-      mesh_marker_ptr->id = id++;
-      add_marker(mesh_marker_ptr);
+      markers.push_back(mesh_marker_ptr);
     }
 
     auto indicator_marker = get_indicator_marker_ptr(
@@ -63,9 +66,8 @@ void DetectedObjectsDisplay::processMessage(DetectedObjects::ConstSharedPtr msg)
       auto indicator_marker_ptr = indicator_marker.value();
       for (auto & marker : indicator_marker_ptr->markers) {
         marker.header = msg->header;
-        marker.id = id++;
+        markers.push_back(std::make_shared<Marker>(std::move(marker)));
       }
-      add_marker(indicator_marker_ptr);
     }
 
     // Get marker for label
@@ -75,8 +77,7 @@ void DetectedObjectsDisplay::processMessage(DetectedObjects::ConstSharedPtr msg)
     if (label_marker) {
       auto label_marker_ptr = label_marker.value();
       label_marker_ptr->header = msg->header;
-      label_marker_ptr->id = id++;
-      add_marker(label_marker_ptr);
+      markers.push_back(label_marker_ptr);
     }
 
     // Get marker for pose covariance
@@ -85,8 +86,7 @@ void DetectedObjectsDisplay::processMessage(DetectedObjects::ConstSharedPtr msg)
     if (pose_with_covariance_marker) {
       auto marker_ptr = pose_with_covariance_marker.value();
       marker_ptr->header = msg->header;
-      marker_ptr->id = id++;
-      add_marker(marker_ptr);
+      markers.push_back(marker_ptr);
     }
 
     // Get marker for yaw covariance
@@ -96,8 +96,7 @@ void DetectedObjectsDisplay::processMessage(DetectedObjects::ConstSharedPtr msg)
     if (yaw_covariance_marker) {
       auto marker_ptr = yaw_covariance_marker.value();
       marker_ptr->header = msg->header;
-      marker_ptr->id = id++;
-      add_marker(marker_ptr);
+      markers.push_back(marker_ptr);
     }
 
     // Get marker for existence probability
@@ -112,8 +111,7 @@ void DetectedObjectsDisplay::processMessage(DetectedObjects::ConstSharedPtr msg)
     if (existence_prob_marker) {
       auto existence_prob_marker_ptr = existence_prob_marker.value();
       existence_prob_marker_ptr->header = msg->header;
-      existence_prob_marker_ptr->id = id++;
-      add_marker(existence_prob_marker_ptr);
+      markers.push_back(existence_prob_marker_ptr);
     }
 
     // Get marker for velocity text
@@ -126,8 +124,7 @@ void DetectedObjectsDisplay::processMessage(DetectedObjects::ConstSharedPtr msg)
     if (velocity_text_marker) {
       auto velocity_text_marker_ptr = velocity_text_marker.value();
       velocity_text_marker_ptr->header = msg->header;
-      velocity_text_marker_ptr->id = id++;
-      add_marker(velocity_text_marker_ptr);
+      markers.push_back(velocity_text_marker_ptr);
     }
 
     // Get marker for twist
@@ -137,8 +134,7 @@ void DetectedObjectsDisplay::processMessage(DetectedObjects::ConstSharedPtr msg)
     if (twist_marker) {
       auto twist_marker_ptr = twist_marker.value();
       twist_marker_ptr->header = msg->header;
-      twist_marker_ptr->id = id++;
-      add_marker(twist_marker_ptr);
+      markers.push_back(twist_marker_ptr);
     }
 
     // Get marker for twist covariance
@@ -147,8 +143,7 @@ void DetectedObjectsDisplay::processMessage(DetectedObjects::ConstSharedPtr msg)
     if (twist_covariance_marker) {
       auto marker_ptr = twist_covariance_marker.value();
       marker_ptr->header = msg->header;
-      marker_ptr->id = id++;
-      add_marker(marker_ptr);
+      markers.push_back(marker_ptr);
     }
 
     // Get marker for yaw rate
@@ -158,8 +153,7 @@ void DetectedObjectsDisplay::processMessage(DetectedObjects::ConstSharedPtr msg)
     if (yaw_rate_marker) {
       auto marker_ptr = yaw_rate_marker.value();
       marker_ptr->header = msg->header;
-      marker_ptr->id = id++;
-      add_marker(marker_ptr);
+      markers.push_back(marker_ptr);
     }
 
     // Get marker for yaw rate covariance
@@ -169,10 +163,16 @@ void DetectedObjectsDisplay::processMessage(DetectedObjects::ConstSharedPtr msg)
     if (yaw_rate_covariance_marker) {
       auto marker_ptr = yaw_rate_covariance_marker.value();
       marker_ptr->header = msg->header;
-      marker_ptr->id = id++;
-      add_marker(marker_ptr);
+      markers.push_back(marker_ptr);
     }
   }
+
+  std::unordered_map<std::string, int32_t> next_ids;
+  for (const auto & marker : markers) {
+    marker->id = next_ids[marker->ns]++;
+  }
+
+  return markers;
 }
 
 }  // namespace object_detection
